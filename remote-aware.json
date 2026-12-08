@@ -1,0 +1,16 @@
+{
+  "id": "bropulse",
+  "name": "BroPulse",
+  "visit_slug": "bropulse",
+  "public": true,
+  "repo": "https://github.com/ihelpmaybe/bropulse",
+  "faces": [
+    "https://ihelpmaybe.github.io/bropulse/"
+  ],
+  "health_url": "http://127.0.0.1:5188/",
+  "dependabot": true,
+  "package_dirs": ["."],
+  "footer": true,
+  "analytics": true,
+  "notes": "Static Pages face under hub /bropulse/. Local Vite proxies scan/pulsex; production uses public APIs."
+}
