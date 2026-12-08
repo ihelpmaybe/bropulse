@@ -32,10 +32,7 @@ body {
 }
 
 body {
-  background:
-    radial-gradient(1200px 600px at 10% -10%, #6cf0c214, transparent 55%),
-    radial-gradient(900px 500px at 90% 0%, #ffffff08, transparent 50%),
-    #000;
+  background: #000;
 }
 
 a {
@@ -77,7 +74,7 @@ input {
 }
 
 .shell {
-  max-width: 1280px;
+  max-width: 1000px;
   margin: 0 auto;
   padding: 0 24px 64px;
 }
@@ -884,6 +881,51 @@ body.is-board-loading .chip .px {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
   gap: 12px;
+}
+
+/* GoPulse archive home: dense logo tiles */
+.board-tiles {
+  grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
+  gap: 14px 16px;
+}
+
+.coin-tile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 6px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  min-height: 48px;
+}
+
+.coin-tile:hover {
+  border-color: var(--line);
+  background: #0a0a0a;
+}
+
+.coin-tile-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.coin-tile .sym {
+  font-weight: 700;
+  font-size: 0.95rem;
+  line-height: 1.1;
+}
+
+.coin-tile .up,
+.coin-tile .down {
+  font-size: 0.75rem;
+}
+
+.tok-logo-tile {
+  width: 32px;
+  height: 32px;
 }
 
 .chip {

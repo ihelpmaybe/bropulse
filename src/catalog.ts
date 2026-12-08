@@ -16,21 +16,34 @@ export const USDL = "0x0deed1486bc52aa0d3e6f8849cec5add6598a162";
 
 export type BoardSection =
   | "popular"
+  | "wrapped"
   | "bridged"
-  | "stables"
   | "memecoins"
+  | "stables"
+  | "perpetuals"
   | "forked";
 
 export const SECTION_LABELS: Record<BoardSection, string> = {
-  popular: "Popular coins",
+  popular: "Popular Coins",
+  wrapped: "Wrapped",
   bridged: "Bridged",
-  stables: "Stables",
   memecoins: "Memecoins",
-  forked: "Forked / other",
+  stables: "Stablecoins",
+  perpetuals: "Perpetuals",
+  forked: "Forked",
 };
 
+/** Wrapped / native wrappers shown under Wrapped (GoPulse home). */
+const WRAPPED = new Set(
+  [WPLS, WETH, EWBTC, "0x8a810ea8b121d40c3eeb7d6ba79550ed0ed4fcc7"].map((a) =>
+    a.toLowerCase(),
+  ),
+);
+
 const BRIDGED = new Set(
-  [EHEX, BRIDGED_DAI, EUSDC, EUSDT, EWBTC, WETH].map((a) => a.toLowerCase()),
+  [EHEX, BRIDGED_DAI, EUSDC, EUSDT, "0x57fde0a71132198bbec939b98976993d8d89d225"].map(
+    (a) => a.toLowerCase(),
+  ),
 );
 
 const STABLES = new Set(
@@ -77,19 +90,24 @@ export function isForkAirdrop(address: string): boolean {
 export function sectionFor(address: string, symbol: string): BoardSection {
   const a = address.toLowerCase();
   const sym = symbol.toUpperCase();
+  if (FORKED.has(a) || a === FORK_DAI) return "forked";
   if (STABLES.has(a) || ["USDC", "USDT", "DAI", "USDL", "PXDC"].includes(sym)) {
-    if (FORKED.has(a) || a === FORK_DAI) return "forked";
     return "stables";
+  }
+  if (WRAPPED.has(a) || ["WPLS", "WETH", "WBTC", "EWBTC", "WBNB"].includes(sym)) {
+    return "wrapped";
   }
   if (
     BRIDGED.has(a) ||
-    (sym.startsWith("E") && ["EHEX", "EUSDC", "EUSDT", "EWBTC"].includes(sym))
+    (sym.startsWith("E") &&
+      ["EHEX", "EUSDC", "EUSDT", "EWBTC", "EICSA"].includes(sym))
   ) {
     return "bridged";
   }
-  if (FORKED.has(a)) return "forked";
+  if (["LOAN", "PXDC"].includes(sym) && /perp|loan/i.test(symbol)) {
+    return "perpetuals";
+  }
   if (MAJORS.has(a)) return "popular";
-  // junk / meme-ish symbols
   if (/[^\w]/.test(symbol) || symbol.length <= 2) return "memecoins";
   return "popular";
 }

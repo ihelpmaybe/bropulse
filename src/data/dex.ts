@@ -12,6 +12,7 @@ type DexPair = {
   chainId?: string;
   url?: string;
   priceUsd?: string;
+  priceNative?: string;
   priceChange?: { h24?: number };
   volume?: { h24?: number };
   liquidity?: { usd?: number };
@@ -33,18 +34,36 @@ function pickBestPair(pairs: DexPair[], want: string): DexPair | null {
     const quote = (p.quoteToken?.address || "").toLowerCase();
     return base === w || quote === w;
   });
-  const ranked = (matching.length ? matching : pool).slice();
+  // No address match → no quote (never steal the fattest unrelated pair).
+  if (!matching.length) return null;
+  const ranked = matching.slice();
   ranked.sort(
     (a, b) => (b.liquidity?.usd || 0) - (a.liquidity?.usd || 0),
   );
   return ranked[0] || null;
 }
 
+function priceUsdForToken(address: string, pair: DexPair | null): number | null {
+  if (!pair) return null;
+  const a = address.toLowerCase();
+  const base = (pair.baseToken?.address || "").toLowerCase();
+  const quote = (pair.quoteToken?.address || "").toLowerCase();
+  const raw = pair.priceUsd != null ? Number(pair.priceUsd) : NaN;
+  if (!Number.isFinite(raw) || raw <= 0) return null;
+  if (base === a) return raw;
+  if (quote === a) {
+    const native = pair.priceNative != null ? Number(pair.priceNative) : NaN;
+    if (!Number.isFinite(native) || native <= 0) return null;
+    return raw / native;
+  }
+  return null;
+}
+
 function toQuote(address: string, pair: DexPair | null): Quote {
-  const price = pair?.priceUsd != null ? Number(pair.priceUsd) : NaN;
+  const price = priceUsdForToken(address, pair);
   return {
     address: address.toLowerCase(),
-    priceUsd: Number.isFinite(price) ? price : null,
+    priceUsd: price,
     change24h:
       typeof pair?.priceChange?.h24 === "number" ? pair.priceChange.h24 : null,
     volume24h:

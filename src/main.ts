@@ -406,8 +406,8 @@ function mountShell(): void {
       e.preventDefault();
       state.includeOa = !state.includeOa;
       state.status = state.includeOa
-        ? "Include OA on — market caps use full supply"
-        : "Include OA off — market caps exclude Origin Address share";
+        ? "Include OA — market caps use full supply"
+        : "Exclude OA — market caps drop Origin Address share";
       paintHome();
       paintStatus();
       return;

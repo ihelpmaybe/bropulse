@@ -1,6 +1,6 @@
 import { SECTION_LABELS, WPLS, type BoardSection } from "../catalog";
 import type { BoardToken } from "../data/board";
-import { money, pct } from "../format";
+import { pct } from "../format";
 import { renderTokenLogo } from "../kit/logo";
 import { renderMajorsHome, type WindowKey } from "../kit/majors";
 import { escapeHtml } from "../util/html";
@@ -15,25 +15,16 @@ export const WINDOWS: { id: WindowKey; label: string }[] = [
   { id: "d30", label: "30d" },
 ];
 
+/** Dense GoPulse-style tile: logo + ticker + % only. */
 export function chipHtml(t: BoardToken): string {
   const ch = t.change.h24;
   const cls =
     ch == null || !Number.isFinite(ch) || ch === 0 ? "" : ch > 0 ? "up" : "down";
-  return `<a class="chip" href="#token/${t.address}" data-route="token" data-token="${t.address}" title="${escapeHtml(t.name)} · ${t.address}">
-    <div class="chip-top">
-      <div class="chip-id">
-        ${renderTokenLogo(t.address, t.symbol, t.logoUrl, "", t.logoKey)}
-        <div>
-          <div class="sym">${escapeHtml(t.symbol)}</div>
-          ${t.name.toUpperCase() === t.symbol.toUpperCase() ? "" : `<div class="name">${escapeHtml(t.name)}</div>`}
-        </div>
-      </div>
+  return `<a class="coin-tile" href="#token/${t.address}" data-route="token" data-token="${t.address}" title="${escapeHtml(t.name)} · ${t.address}">
+    ${renderTokenLogo(t.address, t.symbol, t.logoUrl, "tok-logo-tile", t.logoKey)}
+    <div class="coin-tile-meta">
+      <div class="sym">${escapeHtml(t.symbol)}</div>
       <div class="${cls}">${pct(ch)}</div>
-    </div>
-    <div class="px">${money(t.priceUsd)}</div>
-    <div class="row">
-      <span>Vol ${money(t.volumeUsd)}</span>
-      <span>Liq ${money(t.liquidityUsd)}</span>
     </div>
   </a>`;
 }
@@ -43,20 +34,28 @@ export function groupSections(
 ): { id: BoardSection; rows: BoardToken[] }[] {
   const buckets: Record<BoardSection, BoardToken[]> = {
     popular: [],
+    wrapped: [],
     bridged: [],
-    stables: [],
     memecoins: [],
+    stables: [],
+    perpetuals: [],
     forked: [],
   };
   for (const t of tokens) {
-    if (t.address === WPLS) continue;
+    // Majors strip owns PLS / PLSX / INC / HEX — still list WPLS under Wrapped like GoPulse.
+    if (t.address === WPLS) {
+      buckets.wrapped.push(t);
+      continue;
+    }
     buckets[t.section].push(t);
   }
   const order: BoardSection[] = [
     "popular",
+    "wrapped",
     "bridged",
-    "stables",
     "memecoins",
+    "stables",
+    "perpetuals",
     "forked",
   ];
   return order
@@ -77,18 +76,17 @@ export function paintHomeView(opts: {
       (sec) => `<section class="section" id="sec-${sec.id}">
         <div class="section-head">
           <h2>${SECTION_LABELS[sec.id]}</h2>
-          <span class="muted">${sec.rows.length}</span>
         </div>
-        <div class="board">${sec.rows.map(chipHtml).join("")}</div>
+        <div class="board board-tiles">${sec.rows.map(chipHtml).join("")}</div>
       </section>`,
     )
     .join("");
 
+  // Archive home: Exclude/Include OA + Show in USD (we scroll to coin boards).
+  const oaLabel = opts.includeOa ? "Exclude OA" : "Include OA";
   const actions = `
-    <button type="button" class="btn${opts.includeOa ? " is-on" : ""}" id="include-oa" title="Toggle Origin Address in market caps">Include OA</button>
+    <button type="button" class="btn${opts.includeOa ? " is-on" : ""}" id="include-oa" title="Origin Address in market caps">${oaLabel}</button>
     <button type="button" class="btn" id="show-coins">Show in Coins</button>
-    <a class="btn" href="#fork" data-route="fork">Fork bag</a>
-    <a class="btn" href="#portfolio" data-route="portfolio">Check bags</a>
   `;
 
   const majors = renderMajorsHome(
@@ -104,10 +102,7 @@ export function paintHomeView(opts: {
 
   opts.host.innerHTML = `
     ${majors}
-    <div class="toolbar" id="coins">
-      <h2>Coins</h2>
-      <p class="muted tight">Scroll the categories — same job as old GoPulse after the majors strip.</p>
-    </div>
+    <div class="toolbar" id="coins"></div>
     ${boards || `<div class="card">${opts.tokens.length ? "No coins match that search." : "Waiting for coin board…"}</div>`}
   `;
 }

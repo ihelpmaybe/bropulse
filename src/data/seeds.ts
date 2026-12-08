@@ -9,7 +9,7 @@ export type Seed = {
 
 /** Curated Pulse seeds (real addresses) so the home board scrolls in categories. */
 export const SEED_TOKENS: Seed[] = [
-  { address: "0xa1077a294dde1b09bb078844df40758a5d0f9a27", symbol: "WPLS", name: "Wrapped Pulse", section: "popular" },
+  { address: "0xa1077a294dde1b09bb078844df40758a5d0f9a27", symbol: "WPLS", name: "Wrapped Pulse", section: "wrapped" },
   { address: "0x95b303987a60c71504d99aa1b13b4da07b0790ab", symbol: "PLSX", name: "PulseX", section: "popular" },
   { address: "0x2fa878ab3f87cc1c9737fc071108f904c0b0c95d", symbol: "INC", name: "Incentive", section: "popular" },
   { address: "0x2b591e99afe9f32eaa6214f7b7629768c40eeb39", symbol: "pHEX", name: "HEX (Pulse)", section: "popular" },
@@ -19,8 +19,8 @@ export const SEED_TOKENS: Seed[] = [
   { address: "0x0cb6f5a34ad42ec934882a05265a7d5f59b51a2f", symbol: "eUSDT", name: "Tether USD", section: "stables" },
   { address: "0x0deed1486bc52aa0d3e6f8849cec5add6598a162", symbol: "USDL", name: "USDL", section: "stables" },
   { address: "0xeb6b7932da20c6d7b3a899d5887d86dfb09a6408", symbol: "PXDC", name: "PXDC", section: "stables" },
-  { address: "0x02dcdd04e3f455d838cd1249292c58f3b79e3c3c", symbol: "WETH", name: "Wrapped Ether", section: "bridged" },
-  { address: "0xb17d901469b9208b17d916112988a3fed19b5ca1", symbol: "eWBTC", name: "Wrapped BTC", section: "bridged" },
+  { address: "0x02dcdd04e3f455d838cd1249292c58f3b79e3c3c", symbol: "WETH", name: "Wrapped Ether", section: "wrapped" },
+  { address: "0xb17d901469b9208b17d916112988a3fed19b5ca1", symbol: "eWBTC", name: "Wrapped BTC", section: "wrapped" },
   { address: "0x6b175474e89094c44da98b954eedeac495271d0f", symbol: "pDAI", name: "Forked DAI", section: "forked" },
   { address: "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599", symbol: "pWBTC", name: "Forked WBTC", section: "forked" },
   { address: "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2", symbol: "pWETH", name: "Forked WETH", section: "forked" },

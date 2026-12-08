@@ -45,6 +45,8 @@ export function placeholderBoard(): BoardToken[] {
 type DexPair = {
   chainId?: string;
   priceUsd?: string;
+  /** Base token priced in quote token (DexScreener). */
+  priceNative?: string;
   priceChange?: {
     m5?: number;
     h1?: number;
@@ -116,6 +118,7 @@ function isCanonImposter(address: string, symbol: string, name: string): boolean
 
 function pickPair(pairs: DexPair[], want: string): DexPair | null {
   const w = want.toLowerCase();
+  // Prefer PulseChain, but never invent a quote from an unrelated fat pair.
   const pulse = pairs.filter((p) => (p.chainId || "").toLowerCase() === "pulsechain");
   const pool = pulse.length ? pulse : pairs;
   const hit = pool.filter((p) => {
@@ -123,16 +126,36 @@ function pickPair(pairs: DexPair[], want: string): DexPair | null {
     const q = (p.quoteToken?.address || "").toLowerCase();
     return b === w || q === w;
   });
-  const ranked = (hit.length ? hit : pool).slice();
+  if (!hit.length) return null;
+  const ranked = hit.slice();
   ranked.sort((a, b) => (b.liquidity?.usd || 0) - (a.liquidity?.usd || 0));
   return ranked[0] || null;
+}
+
+/** Dex `priceUsd` is always the base token. Quote-side needs priceUsd / priceNative. */
+function priceUsdForToken(addr: string, pair: DexPair | undefined): number | null {
+  if (!pair) return null;
+  const a = addr.toLowerCase();
+  const base = (pair.baseToken?.address || "").toLowerCase();
+  const quote = (pair.quoteToken?.address || "").toLowerCase();
+  const raw = pair.priceUsd != null ? Number(pair.priceUsd) : NaN;
+  if (!Number.isFinite(raw) || raw <= 0) return null;
+  if (base === a) return raw;
+  if (quote === a) {
+    const native = pair.priceNative != null ? Number(pair.priceNative) : NaN;
+    if (!Number.isFinite(native) || native <= 0) return null;
+    return raw / native;
+  }
+  return null;
 }
 
 async function dexQuotes(addresses: string[]): Promise<Map<string, DexPair>> {
   const out = new Map<string, DexPair>();
   const uniq = [...new Set(addresses.map((a) => a.toLowerCase()))];
-  for (let i = 0; i < uniq.length; i += 30) {
-    const chunk = uniq.slice(i, i + 30);
+  // Dex truncates pair payloads on large multi-token calls — keep chunks small,
+  // then refill misses one address at a time so boards never inherit a fat neighbor.
+  for (let i = 0; i < uniq.length; i += 10) {
+    const chunk = uniq.slice(i, i + 10);
     const res = await fetch(
       `https://api.dexscreener.com/latest/dex/tokens/${chunk.join(",")}`,
     );
@@ -144,6 +167,22 @@ async function dexQuotes(addresses: string[]): Promise<Map<string, DexPair>> {
       if (best) out.set(addr, best);
     }
   }
+  const missing = uniq.filter((a) => !out.has(a));
+  await Promise.all(
+    missing.map(async (addr) => {
+      try {
+        const res = await fetch(
+          `https://api.dexscreener.com/latest/dex/tokens/${addr}`,
+        );
+        if (!res.ok) return;
+        const body = (await res.json()) as { pairs?: DexPair[] | null };
+        const best = pickPair(body.pairs || [], addr);
+        if (best) out.set(addr, best);
+      } catch {
+        /* soft-fail one address */
+      }
+    }),
+  );
   return out;
 }
 
@@ -215,7 +254,7 @@ function rowFromPair(
       : undefined;
   const symbol = displaySymbol(addr, baseSym || symbolHint);
   const name = baseName || nameHint;
-  const price = pair?.priceUsd != null ? Number(pair.priceUsd) : null;
+  const price = priceUsdForToken(addr, pair);
   const logoUrl =
     typeof pair?.info?.imageUrl === "string" && pair.info.imageUrl
       ? pair.info.imageUrl
