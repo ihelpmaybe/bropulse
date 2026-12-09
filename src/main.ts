@@ -319,6 +319,7 @@ function mountShell(): void {
   document.body.classList.toggle("is-board-loading", state.loading);
   root!.innerHTML = `
   <div class="shell">
+    <h1 class="sr-only">BroPulse</h1>
     <header class="topbar">
       <a class="brand" href="#coins" data-route="home" aria-label="BroPulse home">
         ${brandMarkHtml()}
