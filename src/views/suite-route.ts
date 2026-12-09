@@ -138,7 +138,7 @@ export function paintSuiteRouteView(host: Element, ctx: SuitePaintCtx): void {
         <section class="suite">
           <header class="suite-head"><h2>Liquidity</h2>
           <p class="muted">Highest liquidity on the live board — open a chip for the token face.</p></header>
-          <div class="board">${ranked.map(chipHtml).join("") || `<div class="card muted">No quotes yet.</div>`}</div>
+          <div class="board">${ranked.map((t) => chipHtml(t)).join("") || `<div class="card muted">No quotes yet.</div>`}</div>
         </section>`;
       break;
     }

@@ -685,7 +685,7 @@ body.is-board-loading .chip .px {
 
 .gp-majors {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
   margin-top: 12px;
 }
@@ -915,6 +915,13 @@ body.is-board-loading .chip .px {
 .coin-tile .sym {
   font-weight: 700;
   font-size: 0.95rem;
+  line-height: 1.1;
+}
+
+.coin-tile .tile-px {
+  color: var(--faint);
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
   line-height: 1.1;
 }
 

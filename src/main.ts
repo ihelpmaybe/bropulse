@@ -26,6 +26,7 @@ type State = {
   q: string;
   window: WindowKey;
   includeOa: boolean;
+  showUsd: boolean;
   status: string;
   error: string | null;
   loading: boolean;
@@ -68,6 +69,7 @@ const state: State = {
   q: "",
   window: "h24",
   includeOa: false,
+  showUsd: true,
   status: "Loading live quotes…",
   error: null,
   loading: true,
@@ -162,6 +164,7 @@ function paintHome(): void {
     byAddr: state.byAddr,
     window: state.window,
     includeOa: state.includeOa,
+    showUsd: state.showUsd,
   });
 }
 
@@ -328,9 +331,9 @@ function mountShell(): void {
         <input id="q" type="search" placeholder="Search…" autocomplete="off" />
       </label>
     </header>
-    <div class="mobile-nav" id="mobile-nav"></div>
-    <div id="suite-menu-host"></div>
-    <div id="rpc-float"></div>
+    <nav class="mobile-nav" id="mobile-nav" aria-label="Mobile"></nav>
+    <nav id="suite-menu-host" aria-label="Suite menu"></nav>
+    <aside id="rpc-float" aria-label="Custom RPC"></aside>
     <main id="view-main" class="view-main" tabindex="-1">
       <div id="view"></div>
       <p class="status" id="status" role="status"></p>
@@ -408,6 +411,17 @@ function mountShell(): void {
       state.status = state.includeOa
         ? "Include OA — market caps use full supply"
         : "Exclude OA — market caps drop Origin Address share";
+      paintHome();
+      paintStatus();
+      return;
+    }
+
+    if (el.closest("#show-usd")) {
+      e.preventDefault();
+      state.showUsd = !state.showUsd;
+      state.status = state.showUsd
+        ? "Showing USD amounts"
+        : "Showing PLS amounts";
       paintHome();
       paintStatus();
       return;

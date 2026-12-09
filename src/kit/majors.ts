@@ -3,9 +3,9 @@
  * Chart opens via the ↗ button (DexScreener), not fake sparklines.
  */
 
-import { EHEX, LINKS, PHEX, PLSX, INC, PRVX, WPLS } from "../catalog";
+import { EHEX, LINKS, PHEX, PLSX, INC, WPLS } from "../catalog";
 import type { BoardToken } from "../data/board";
-import { money, pct, qty } from "../format";
+import { money, moneyUnit, pct, qty } from "../format";
 import { renderTokenLogo } from "./logo";
 import { displayMcap } from "./oa";
 
@@ -15,6 +15,7 @@ export type MajorsModel = {
   byAddr: Map<string, BoardToken>;
   window: WindowKey;
   includeOa: boolean;
+  showUsd: boolean;
   sacUsd: number;
 };
 
@@ -95,12 +96,28 @@ export function renderTimeframePills(
     .join("");
 }
 
+function plsUsdOf(model: MajorsModel): number | null {
+  return tokenOf(model, WPLS)?.priceUsd ?? null;
+}
+
+function unit(
+  model: MajorsModel,
+  usd: number | null | undefined,
+  digits = 2,
+): string {
+  return moneyUnit(usd, plsUsdOf(model), model.showUsd, digits);
+}
+
 export function renderPlsStrip(model: MajorsModel): string {
   const pls = tokenOf(model, WPLS);
   const ch = changeFor(pls, model.window);
   const rawCap = pls?.marketCap ?? pls?.fdv ?? null;
   const mcap = displayMcap(WPLS, rawCap, model.includeOa);
   const supply = supplyFrom(pls, rawCap);
+  // PLS strip stays USD-first for Sac multiple; mcap/liq follow unit toggle.
+  const px = model.showUsd
+    ? money(pls?.priceUsd ?? null, 6)
+    : "1 PLS";
   return `<div class="gp-pls">
     <a class="gp-pls-hit" href="#token/${WPLS}" data-route="token" data-token="${WPLS}">
       <div class="gp-token">
@@ -111,13 +128,13 @@ export function renderPlsStrip(model: MajorsModel): string {
         </div>
       </div>
       <div class="usdOuter">
-        <div class="px">${money(pls?.priceUsd ?? null, 6)}</div>
+        <div class="px">${px}</div>
         <div class="sac">${sacMultiple(pls?.priceUsd ?? null, model.sacUsd)}</div>
       </div>
       <div class="${deltaClass(ch)} big">${pct(ch)}</div>
       <div class="gp-stat">
         <span>Market Cap${model.includeOa ? "" : " · ex OA"}</span>
-        <strong>${money(mcap)}</strong>
+        <strong>${unit(model, mcap)}</strong>
       </div>
       <div class="gp-stat">
         <span>Supply</span>
@@ -150,7 +167,7 @@ export function renderMajorCard(
 
   let priceMeta = "";
   if (opts?.hex) {
-    priceMeta = `<div class="gp-price-meta">${pls != null ? `${qty(pls)} PLS` : "—"} · <span class="ehex">incl. eHEX: ${money(ehexPx)}</span></div>`;
+    priceMeta = `<div class="gp-price-meta">${pls != null ? `${qty(pls)} PLS` : "—"} · <span class="ehex">incl. eHEX: ${unit(model, ehexPx)}</span></div>`;
   } else if (title === "PLSX") {
     priceMeta = `<div class="gp-price-meta">${pls != null ? `${qty(pls)} PLS${ratio ? ` (${ratio})` : ""}` : "—"} · ${sacMultiple(t?.priceUsd ?? null, model.sacUsd)}</div>`;
   } else {
@@ -158,8 +175,14 @@ export function renderMajorCard(
   }
 
   const footer = opts?.hex
-    ? `<div class="gp-liq">eHEX: ${money(ehexPx)}${ehexRatio ? ` (${ehexRatio})` : ""} · Liquidity: ${money(t?.liquidityUsd ?? null)}</div>`
-    : `<div class="gp-liq">Liquidity: ${money(t?.liquidityUsd ?? null)}</div>`;
+    ? `<div class="gp-liq">eHEX: ${unit(model, ehexPx)}${ehexRatio ? ` (${ehexRatio})` : ""} · Liquidity: ${unit(model, t?.liquidityUsd ?? null)}</div>`
+    : `<div class="gp-liq">Liquidity: ${unit(model, t?.liquidityUsd ?? null)}</div>`;
+
+  const pxLabel = model.showUsd
+    ? money(t?.priceUsd ?? null)
+    : pls != null
+      ? `${qty(pls)} PLS`
+      : "—";
 
   return `<div class="gp-major">
     <div class="gp-major-top">
@@ -175,18 +198,18 @@ export function renderMajorCard(
     <a class="gp-major-body" href="#token/${addr}" data-route="token" data-token="${addr}">
       <div class="gp-price-row">
         <div>
-          <div class="px">${money(t?.priceUsd ?? null)}</div>
+          <div class="px">${pxLabel}</div>
           ${priceMeta}
         </div>
         <div class="${deltaClass(ch)} big">${pct(ch)}</div>
       </div>
       <div class="gp-flow">
         <div><span>Sells</span><strong>${compactCount(t?.sells24h)}</strong></div>
-        <div class="vol"><span>Volume</span><strong>${money(t?.volumeUsd ?? null)}</strong></div>
+        <div class="vol"><span>Volume</span><strong>${unit(model, t?.volumeUsd ?? null)}</strong></div>
         <div><span>Buys</span><strong>${compactCount(t?.buys24h)}</strong></div>
       </div>
       <div class="gp-stats">
-        <div><span>Market Cap${model.includeOa ? "" : " · ex OA"}</span><strong>${money(mcap)}</strong></div>
+        <div><span>Market Cap${model.includeOa ? "" : " · ex OA"}</span><strong>${unit(model, mcap)}</strong></div>
         <div><span>Supply</span><strong>${qty(supply)}</strong></div>
       </div>
       ${footer}
@@ -195,11 +218,11 @@ export function renderMajorCard(
 }
 
 export function renderMajorsRow(model: MajorsModel): string {
+  // Archive home majors = PLSX · INC · HEX (ProveX stays on Popular board).
   return `<div class="gp-majors">
     ${renderMajorCard(model, PLSX, "PLSX", "PulseX")}
     ${renderMajorCard(model, INC, "INC", "Incentive")}
     ${renderMajorCard(model, PHEX, "HEX", "HEX", { hex: true })}
-    ${renderMajorCard(model, PRVX, "PRVX", "ProveX")}
   </div>`;
 }
 

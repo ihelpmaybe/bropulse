@@ -1,6 +1,13 @@
-import { SECTION_LABELS, WPLS, type BoardSection } from "../catalog";
+import {
+  INC,
+  PHEX,
+  PLSX,
+  SECTION_LABELS,
+  WPLS,
+  type BoardSection,
+} from "../catalog";
 import type { BoardToken } from "../data/board";
-import { pct } from "../format";
+import { moneyUnit, pct } from "../format";
 import { renderTokenLogo } from "../kit/logo";
 import { renderMajorsHome, type WindowKey } from "../kit/majors";
 import { escapeHtml } from "../util/html";
@@ -16,14 +23,20 @@ export const WINDOWS: { id: WindowKey; label: string }[] = [
 ];
 
 /** Dense GoPulse-style tile: logo + ticker + % only. */
-export function chipHtml(t: BoardToken): string {
+export function chipHtml(
+  t: BoardToken,
+  opts?: { showUsd?: boolean; plsUsd?: number | null },
+): string {
   const ch = t.change.h24;
   const cls =
     ch == null || !Number.isFinite(ch) || ch === 0 ? "" : ch > 0 ? "up" : "down";
+  const showUsd = opts?.showUsd !== false;
+  const px = moneyUnit(t.priceUsd, opts?.plsUsd ?? null, showUsd);
   return `<a class="coin-tile" href="#token/${t.address}" data-route="token" data-token="${t.address}" title="${escapeHtml(t.name)} · ${t.address}">
     ${renderTokenLogo(t.address, t.symbol, t.logoUrl, "tok-logo-tile", t.logoKey)}
     <div class="coin-tile-meta">
       <div class="sym">${escapeHtml(t.symbol)}</div>
+      <div class="tile-px">${px}</div>
       <div class="${cls}">${pct(ch)}</div>
     </div>
   </a>`;
@@ -41,12 +54,16 @@ export function groupSections(
     perpetuals: [],
     forked: [],
   };
+  const majorsOnly = new Set(
+    [PLSX, INC, PHEX].map((a) => a.toLowerCase()),
+  );
   for (const t of tokens) {
-    // Majors strip owns PLS / PLSX / INC / HEX — still list WPLS under Wrapped like GoPulse.
+    // Majors strip owns PLS / PLSX / INC / HEX — WPLS still listed under Wrapped.
     if (t.address === WPLS) {
       buckets.wrapped.push(t);
       continue;
     }
+    if (majorsOnly.has(t.address)) continue;
     buckets[t.section].push(t);
   }
   const order: BoardSection[] = [
@@ -69,7 +86,9 @@ export function paintHomeView(opts: {
   byAddr: Map<string, BoardToken>;
   window: WindowKey;
   includeOa: boolean;
+  showUsd: boolean;
 }): void {
+  const plsUsd = opts.byAddr.get(WPLS)?.priceUsd ?? null;
   const sections = groupSections(opts.tokens);
   const boards = sections
     .map(
@@ -77,16 +96,22 @@ export function paintHomeView(opts: {
         <div class="section-head">
           <h2>${SECTION_LABELS[sec.id]}</h2>
         </div>
-        <div class="board board-tiles">${sec.rows.map(chipHtml).join("")}</div>
+        <div class="board board-tiles">${sec.rows
+          .map((t) =>
+            chipHtml(t, { showUsd: opts.showUsd, plsUsd }),
+          )
+          .join("")}</div>
       </section>`,
     )
     .join("");
 
-  // Archive home: Exclude/Include OA + Show in USD (we scroll to coin boards).
+  // Archive home: Include/Exclude OA + Show in USD / Show in PLS.
   const oaLabel = opts.includeOa ? "Exclude OA" : "Include OA";
+  const unitLabel = opts.showUsd ? "Show in PLS" : "Show in USD";
   const actions = `
     <button type="button" class="btn${opts.includeOa ? " is-on" : ""}" id="include-oa" title="Origin Address in market caps">${oaLabel}</button>
-    <button type="button" class="btn" id="show-coins">Show in Coins</button>
+    <button type="button" class="btn${!opts.showUsd ? " is-on" : ""}" id="show-usd" title="Toggle USD vs PLS amounts">${unitLabel}</button>
+    <button type="button" class="btn" id="show-coins">Show coins</button>
   `;
 
   const majors = renderMajorsHome(
@@ -94,6 +119,7 @@ export function paintHomeView(opts: {
       byAddr: opts.byAddr,
       window: opts.window,
       includeOa: opts.includeOa,
+      showUsd: opts.showUsd,
       sacUsd: SAC_USD,
     },
     WINDOWS,
