@@ -102,7 +102,7 @@ const state: State = {
   leaguesLoading: false,
 };
 
-const root = document.querySelector<HTMLDivElement>("#app");
+const root = document.querySelector<HTMLElement>("#app");
 if (!root) throw new Error("#app missing");
 
 function tokenOf(addr: string): BoardToken | undefined {
@@ -319,7 +319,6 @@ function mountShell(): void {
   document.body.classList.toggle("is-board-loading", state.loading);
   root!.innerHTML = `
   <div class="shell">
-    <h1 class="sr-only">BroPulse</h1>
     <header class="topbar">
       <a class="brand" href="#coins" data-route="home" aria-label="BroPulse home">
         ${brandMarkHtml()}
@@ -334,11 +333,11 @@ function mountShell(): void {
     <nav class="mobile-nav" id="mobile-nav" aria-label="Mobile"></nav>
     <nav id="suite-menu-host" aria-label="Suite menu"></nav>
     <aside id="rpc-float" aria-label="Custom RPC"></aside>
-    <main id="view-main" class="view-main" tabindex="-1">
+    <div id="view-main" class="view-main" tabindex="-1">
       <div id="view"></div>
       <p class="status" id="status" role="status"></p>
       <p class="nfa">PulseChain suite (Stats · Coins · Apps). Buy → bridge, Swap → PulseX. Fork bag = state-fork airdrops. Custom RPC stays in this browser. Shared footer may count page visits for the operator — no wallets or seeds leave this page. Not financial advice.</p>
-    </main>
+    </div>
   </div>`;
 
   root!.onclick = (e) => {
