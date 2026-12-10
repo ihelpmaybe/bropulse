@@ -264,24 +264,26 @@ function rowFromPair(
     : isQuote
       ? pair?.quoteToken?.address || null
       : null;
+  // Dex priceChange / marketCap / fdv describe the *base* token only.
+  const chOk = isBase;
   return {
     address: addr,
     symbol,
     name,
     priceUsd: Number.isFinite(price as number) ? price : null,
     change: {
-      m5: typeof pair?.priceChange?.m5 === "number" ? pair.priceChange.m5 : null,
-      h1: typeof pair?.priceChange?.h1 === "number" ? pair.priceChange.h1 : null,
-      h6: typeof pair?.priceChange?.h6 === "number" ? pair.priceChange.h6 : null,
-      h24: typeof pair?.priceChange?.h24 === "number" ? pair.priceChange.h24 : null,
+      m5: chOk && typeof pair?.priceChange?.m5 === "number" ? pair.priceChange.m5 : null,
+      h1: chOk && typeof pair?.priceChange?.h1 === "number" ? pair.priceChange.h1 : null,
+      h6: chOk && typeof pair?.priceChange?.h6 === "number" ? pair.priceChange.h6 : null,
+      h24: chOk && typeof pair?.priceChange?.h24 === "number" ? pair.priceChange.h24 : null,
       d7: null,
       d30: null,
     },
     volumeUsd: typeof pair?.volume?.h24 === "number" ? pair.volume.h24 : null,
     liquidityUsd:
       typeof pair?.liquidity?.usd === "number" ? pair.liquidity.usd : null,
-    marketCap: typeof pair?.marketCap === "number" ? pair.marketCap : null,
-    fdv: typeof pair?.fdv === "number" ? pair.fdv : null,
+    marketCap: chOk && typeof pair?.marketCap === "number" ? pair.marketCap : null,
+    fdv: chOk && typeof pair?.fdv === "number" ? pair.fdv : null,
     buys24h:
       typeof pair?.txns?.h24?.buys === "number" ? pair.txns.h24.buys : null,
     sells24h:

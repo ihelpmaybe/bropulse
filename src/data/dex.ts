@@ -61,11 +61,16 @@ function priceUsdForToken(address: string, pair: DexPair | null): number | null 
 
 function toQuote(address: string, pair: DexPair | null): Quote {
   const price = priceUsdForToken(address, pair);
+  const a = address.toLowerCase();
+  const isBase = (pair?.baseToken?.address || "").toLowerCase() === a;
   return {
-    address: address.toLowerCase(),
+    address: a,
     priceUsd: price,
+    // priceChange.h24 is base-token only — omit on quote side.
     change24h:
-      typeof pair?.priceChange?.h24 === "number" ? pair.priceChange.h24 : null,
+      isBase && typeof pair?.priceChange?.h24 === "number"
+        ? pair.priceChange.h24
+        : null,
     volume24h:
       typeof pair?.volume?.h24 === "number" ? pair.volume.h24 : null,
     liquidityUsd:
